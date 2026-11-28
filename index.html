@@ -294,8 +294,7 @@ const FACTS = [
   "Iguanodon had a big spiky thumb.",
   "Therizinosaurus had giant claws that were longer than your whole arm!",
   "Dinosaurs lived a very long time ago, long before there were any people.",
-  "Compsognathus was a little dinosaur, only about the size of a chicken.",
-  "Primrose is absolutely amazing and we love her so much."
+  "Compsognathus was a little dinosaur, only about the size of a chicken."
 ];
 
 /* ============ things to count and animals ============ */
@@ -328,7 +327,6 @@ const ANIMALS = [
   {e:'🦓', n:'Zebra'}
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const LETTER_SAY = {A:'Ay',B:'Bee',C:'See',D:'Dee',E:'Ee',F:'Eff',G:'Gee',H:'Aitch',I:'Eye',J:'Jay',K:'Kay',L:'El',M:'Em',N:'En',O:'Oh',P:'Pee',Q:'Cue',R:'Ar',S:'Ess',T:'Tee',U:'You',V:'Vee',W:'Double you',X:'Ex',Y:'Why',Z:'Zee'};
 
 const LEVELS = 6, PER_LEVEL = 4;
 
@@ -504,7 +502,7 @@ function letterQuestion(intro) {
   $('stage').innerHTML = `<div class="animal-wrap"><div class="animal">${a.e}</div><div class="word" id="word">?</div></div>`;
   S.current = {
     type:'letter', answer:L, word:a.n,
-    rightSpeech:`Yes! ${LETTER_SAY[L]} is for ${spoken}!`,
+    rightSpeech:`Yes! ${spoken} starts with the letter ${L}!`,
     hint:`Listen... ${spoken}.`
   };
   renderChoices(choices);
