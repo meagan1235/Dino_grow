@@ -26,6 +26,20 @@ button{font-family:inherit;cursor:pointer;}
 @keyframes drift{to{transform:translateX(140vw)}}
 .volcano{position:fixed;bottom:13vh;left:58vw;width:0;height:0;border-left:16vmin solid transparent;border-right:16vmin solid transparent;border-bottom:20vmin solid #a0705a;z-index:0}
 .volcano::after{content:'';position:absolute;left:-4vmin;top:-1vmin;width:8vmin;height:3vmin;background:#ff7043;border-radius:0 0 50% 50%}
+.volcano.rumble{animation:rumble .1s infinite}
+.volcano.hot::after{background:#ffe14d;animation:glow .35s infinite alternate}
+.lava-flow{position:absolute;left:-6vmin;top:0;width:12vmin;height:0;background:linear-gradient(#ffe14d,#ff9f1c 35%,#e53935);
+  clip-path:polygon(38% 0,62% 0,72% 35%,68% 60%,82% 100%,62% 100%,56% 70%,48% 88%,40% 100%,18% 100%,32% 62%,28% 35%);transition:height 2.8s ease-out}
+.volcano.flowing .lava-flow{height:19.5vmin}
+.sky-tint{position:fixed;inset:0;background:rgba(255,80,20,0);pointer-events:none;z-index:0;transition:background 1.2s}
+.sky-tint.on{background:rgba(255,80,20,.22)}
+#eruptCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#erupt{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 4vh)}
+.erupt-dino{position:absolute;left:3vw;bottom:12vh;width:min(40vw,50vh);animation:bob 1.2s ease-in-out infinite}
+body.quake{animation:quake .6s}
+@keyframes rumble{0%,100%{transform:translate(0,0)}25%{transform:translate(-5px,1px)}75%{transform:translate(5px,-1px)}}
+@keyframes glow{from{box-shadow:0 0 3vmin 1vmin rgba(255,140,30,.8)}to{box-shadow:0 0 8vmin 4vmin rgba(255,70,20,.95)}}
+@keyframes quake{0%,100%{transform:translate(0,0)}20%{transform:translate(-12px,6px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-8px,4px)}80%{transform:translate(6px,-3px)}}
 #ground{position:fixed;left:0;right:0;bottom:0;height:14vh;background:#7ccf5a;border-top:1.2vh solid #5bb03c;z-index:0}
 
 /* screens */
@@ -62,7 +76,8 @@ button{font-family:inherit;cursor:pointer;}
 .stage{width:min(920px,94vw);min-height:34vh;background:rgba(255,255,255,.88);border-radius:32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:1.5vmin;padding:2vmin;border:4px dashed rgba(123,92,255,.35)}
 .item{position:relative;line-height:1;padding:.08em;border-radius:24%;transition:transform .15s,background .15s;cursor:pointer}
 .item.counted{background:rgba(255,95,162,.18);transform:scale(1.06)}
-.item .badge{position:absolute;top:-.12em;right:-.12em;background:var(--pink);color:#fff;font-weight:700;border-radius:50%;width:.55em;height:.55em;font-size:.6em;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.count-grid{display:grid;grid-template-columns:repeat(var(--cols),auto);gap:.6vmin 2vmin;justify-content:center}
+.item .badge{position:absolute;top:-.12em;right:-.12em;background:var(--pink);color:#fff;font-weight:700;border-radius:999px;min-width:.55em;padding:0 .08em;height:.55em;font-size:.6em;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .item .badge b{font-size:.6em}
 .animal-wrap{display:flex;flex-direction:column;align-items:center}
 .animal{font-size:min(21vmin,190px);line-height:1.05}
@@ -115,10 +130,12 @@ button{font-family:inherit;cursor:pointer;}
 </style>
 </head>
 <body>
+<div class="sky-tint"></div>
 <div class="sun"></div>
 <div class="cloud c1"></div><div class="cloud c2"></div>
 <div class="volcano"></div>
 <div id="ground"></div>
+<canvas id="eruptCanvas"></canvas>
 
 <!-- TITLE -->
 <section id="title" class="screen active">
@@ -165,6 +182,12 @@ button{font-family:inherit;cursor:pointer;}
   <div id="evolveTitle" class="evolve-title"></div>
   <div class="evolve-stage" id="evolveStage"><div id="evolveDino"></div></div>
   <button class="big-btn" id="nextBtn">Next Level ▶</button>
+</section>
+
+<!-- ERUPTION -->
+<section id="erupt" class="screen">
+  <div id="eruptTitle" class="evolve-title"></div>
+  <div id="eruptDino" class="erupt-dino"></div>
 </section>
 
 <!-- WIN -->
@@ -283,12 +306,25 @@ const THINGS = [
   {e:'🦕', one:'little dino', many:'little dinos'}, {e:'🍄', one:'mushroom', many:'mushrooms'}, {e:'🌋', one:'volcano', many:'volcanoes'}
 ];
 const ANIMALS = [
-  {e:'🐊', n:'Alligator'}, {e:'🐜', n:'Ant'}, {e:'🐝', n:'Bee'}, {e:'🐻', n:'Bear'}, {e:'🐄', n:'Cow'}, {e:'🐱', n:'Cat'},
-  {e:'🐶', n:'Dog'}, {e:'🦆', n:'Duck'}, {e:'🐘', n:'Elephant'}, {e:'🐸', n:'Frog'}, {e:'🦊', n:'Fox'}, {e:'🦒', n:'Giraffe'},
-  {e:'🐐', n:'Goat'}, {e:'🦍', n:'Gorilla'}, {e:'🐴', n:'Horse'}, {e:'🦛', n:'Hippo'}, {e:'🦘', n:'Kangaroo'}, {e:'🐨', n:'Koala'},
-  {e:'🦁', n:'Lion'}, {e:'🐒', n:'Monkey'}, {e:'🐭', n:'Mouse'}, {e:'🦉', n:'Owl'}, {e:'🐙', n:'Octopus'}, {e:'🐷', n:'Pig'},
-  {e:'🐧', n:'Penguin'}, {e:'🦏', n:'Rhino'}, {e:'🦝', n:'Raccoon'}, {e:'🐍', n:'Snake'}, {e:'🐌', n:'Snail'}, {e:'🦈', n:'Shark'},
-  {e:'🐯', n:'Tiger'}, {e:'🐢', n:'Turtle'}, {e:'🦄', n:'Unicorn'}, {e:'🐳', n:'Whale'}, {e:'🐺', n:'Wolf'}, {e:'🦓', n:'Zebra'}
+  {e:'🐊', n:'Alligator'}, {e:'🐜', n:'Ant'},
+  {e:'🐝', n:'Bee'}, {e:'🐻', n:'Bear'}, {e:'🦇', n:'Bat'}, {e:'🦋', n:'Butterfly'}, {e:'🐦', n:'Bird'}, {e:'🦫', n:'Beaver'}, {e:'🦬', n:'Bison'},
+  {e:'🐄', n:'Cow'}, {e:'🐱', n:'Cat'}, {e:'🐫', n:'Camel'}, {e:'🐔', n:'Chicken'}, {e:'🦀', n:'Crab'}, {e:'🐿️', n:'Chipmunk'},
+  {e:'🐶', n:'Dog'}, {e:'🦆', n:'Duck'}, {e:'🦌', n:'Deer'}, {e:'🐬', n:'Dolphin'}, {e:'🐉', n:'Dragon'}, {e:'🦕', n:'Dinosaur'},
+  {e:'🐘', n:'Elephant'}, {e:'🦅', n:'Eagle'},
+  {e:'🐸', n:'Frog'}, {e:'🦊', n:'Fox'}, {e:'🐟', n:'Fish'}, {e:'🦩', n:'Flamingo'}, {e:'🪰', n:'Fly'},
+  {e:'🦒', n:'Giraffe'}, {e:'🐐', n:'Goat'}, {e:'🦍', n:'Gorilla'},
+  {e:'🐴', n:'Horse'}, {e:'🦛', n:'Hippo'}, {e:'🦔', n:'Hedgehog'}, {e:'🐹', n:'Hamster'},
+  {e:'🦘', n:'Kangaroo'}, {e:'🐨', n:'Koala'}, {e:'🐈', n:'Kitten'},
+  {e:'🦁', n:'Lion'}, {e:'🐞', n:'Ladybug'}, {e:'🦞', n:'Lobster'}, {e:'🦙', n:'Llama'}, {e:'🦎', n:'Lizard'}, {e:'🐆', n:'Leopard'},
+  {e:'🐒', n:'Monkey'}, {e:'🐭', n:'Mouse'}, {e:'🦣', n:'Mammoth'},
+  {e:'🦉', n:'Owl'}, {e:'🐙', n:'Octopus'}, {e:'🦦', n:'Otter'}, {e:'🦧', n:'Orangutan'},
+  {e:'🐷', n:'Pig'}, {e:'🐧', n:'Penguin'}, {e:'🐼', n:'Panda'}, {e:'🦜', n:'Parrot'}, {e:'🦚', n:'Peacock'}, {e:'🐩', n:'Poodle'},
+  {e:'🦏', n:'Rhino'}, {e:'🦝', n:'Raccoon'}, {e:'🐰', n:'Rabbit'}, {e:'🐓', n:'Rooster'}, {e:'🐏', n:'Ram'},
+  {e:'🐍', n:'Snake'}, {e:'🐌', n:'Snail'}, {e:'🦈', n:'Shark'}, {e:'🐑', n:'Sheep'}, {e:'🦨', n:'Skunk'}, {e:'🦑', n:'Squid'}, {e:'🕷️', n:'Spider'}, {e:'🦢', n:'Swan'}, {e:'🦭', n:'Seal'},
+  {e:'🐯', n:'Tiger'}, {e:'🐢', n:'Turtle'}, {e:'🦖', n:'T-Rex', s:'T rex'}, {e:'🦃', n:'Turkey'},
+  {e:'🦄', n:'Unicorn'},
+  {e:'🐳', n:'Whale'}, {e:'🐺', n:'Wolf'}, {e:'🪱', n:'Worm'},
+  {e:'🦓', n:'Zebra'}
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const LETTER_SAY = {A:'Ay',B:'Bee',C:'See',D:'Dee',E:'Ee',F:'Eff',G:'Gee',H:'Aitch',I:'Eye',J:'Jay',K:'Kay',L:'El',M:'Em',N:'En',O:'Oh',P:'Pee',Q:'Cue',R:'Ar',S:'Ess',T:'Tee',U:'You',V:'Vee',W:'Double you',X:'Ex',Y:'Why',Z:'Zee'};
@@ -318,7 +354,19 @@ const sfx = {
   tap(n){ tone(400 + n*40, 0, .12, 'triangle', .12); },
   fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'square',.07)); },
   magic(){ for(let i=0;i<8;i++) tone(600+i*150, i*.08, .2, 'sine', .1); },
-  roar(){ tone(180,0,1.0,'sawtooth',.12,55); tone(120,.05,1.0,'sawtooth',.08,40); }
+  roar(){ tone(180,0,1.0,'sawtooth',.12,55); tone(120,.05,1.0,'sawtooth',.08,40); },
+  rumble(){ tone(70,0,2.2,'sawtooth',.10,40); tone(110,0,2.2,'triangle',.08,60); },
+  boom(){
+    const a = audio(); if (!a) return;
+    try {
+      const len = Math.floor(a.sampleRate * 1.6), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = b; f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = .9;
+      src.connect(f).connect(g).connect(a.destination); src.start();
+    } catch (e) {}
+    tone(100,0,.9,'sine',.3,30);
+  }
 };
 
 /* ============ voice ============ */
@@ -345,7 +393,7 @@ function say(text, remember = true) {
 }
 
 /* ============ game state ============ */
-const S = { level:0, q:0, lock:false, usedAnimals:[], lastThing:null, factOrder:[], current:null };
+const S = { level:0, q:0, lock:false, usedAnimals:[], usedLetters:[], lastThing:null, factOrder:[], current:null };
 
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -368,7 +416,8 @@ function markFactSeen(i) {
 
 function startGame() {
   audio();
-  S.level = 0; S.q = 0; S.usedAnimals = []; S.lastThing = null;
+  S.level = 0; S.q = 0; S.usedAnimals = []; S.usedLetters = []; S.lastThing = null;
+  resetVolcano();
   chooseFacts();
   show('game');
   startLevel();
@@ -394,17 +443,19 @@ function nextQuestion() {
 
 /* ---- counting ---- */
 function numberQuestion(intro) {
-  const max = Math.min(12, 6 + S.level * 2);            // 6, 8, 10, then 12
-  const n = 2 + rand(max - 1);                          // 2..max
+  const max = Math.min(20, 10 + S.level * 2);           // 10, 12, 14, 16, 18, 20
+  const n = 6 + rand(max - 5);                          // 6..max
   let thing; do { thing = pick(THINGS); } while (thing === S.lastThing);
   S.lastThing = thing;
 
-  const opts = [n - 2, n - 1, n + 1, n + 2, n + 3, n - 3].filter(x => x >= 1 && x <= 12);
+  const opts = [n - 2, n - 1, n + 1, n + 2, n + 3, n - 3].filter(x => x >= 6 && x <= 20);
   const choices = shuffle([n, ...shuffle(opts).slice(0, 2)]);
 
   $('prompt').innerHTML = `How many ${thing.e} ${thing.many}?`;
-  const stage = $('stage'); stage.innerHTML = '';
-  const size = n <= 4 ? 16 : n <= 8 ? 12 : 9.5;
+  $('stage').innerHTML = '<div class="count-grid" id="countGrid"></div>';
+  const stage = $('countGrid');
+  const size = n <= 8 ? 11 : n <= 12 ? 9 : n <= 15 ? 7.5 : 6.5;
+  stage.style.setProperty('--cols', n <= 8 ? Math.ceil(n / 2) : 5);   // rows of 5 make big numbers easier to count
   const counted = [];
   for (let i = 0; i < n; i++) {
     const el = document.createElement('div');
@@ -431,10 +482,20 @@ function numberQuestion(intro) {
 
 /* ---- letters ---- */
 function letterQuestion(intro) {
-  let pool = ANIMALS.filter(a => !S.usedAnimals.includes(a.n));
+  // animals she has seen recently (remembered between games) get skipped
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('dinoGrowSeenAnimals') || '[]'); } catch (e) {}
+  let pool = ANIMALS.filter(a => !S.usedAnimals.includes(a.n) && !S.usedLetters.includes(a.n[0]));
+  if (!pool.length) pool = ANIMALS.filter(a => !S.usedAnimals.includes(a.n));
   if (!pool.length) { S.usedAnimals = []; pool = ANIMALS; }
-  const a = pick(pool); S.usedAnimals.push(a.n);
-  const L = a.n[0];
+  const fresh = pool.filter(a => !seen.includes(a.n));
+  const src = fresh.length ? fresh : pool;
+  const L = pick([...new Set(src.map(a => a.n[0]))]);   // pick the letter first so letters stay mixed
+  const a = pick(src.filter(x => x.n[0] === L));
+  S.usedAnimals.push(a.n); S.usedLetters.push(L);
+  seen.push(a.n); seen = seen.slice(-50);
+  try { localStorage.setItem('dinoGrowSeenAnimals', JSON.stringify(seen)); } catch (e) {}
+  const spoken = a.s || a.n;
   const others = shuffle(LETTERS.filter(x => x !== L)).slice(0, 2);
   const choices = shuffle([L, ...others]);
 
@@ -442,11 +503,11 @@ function letterQuestion(intro) {
   $('stage').innerHTML = `<div class="animal-wrap"><div class="animal">${a.e}</div><div class="word" id="word">?</div></div>`;
   S.current = {
     type:'letter', answer:L, word:a.n,
-    rightSpeech:`Yes! ${LETTER_SAY[L]} is for ${a.n}!`,
-    hint:`Listen... ${a.n}.`
+    rightSpeech:`Yes! ${LETTER_SAY[L]} is for ${spoken}!`,
+    hint:`Listen... ${spoken}.`
   };
   renderChoices(choices);
-  say(`${intro}${a.n}! What letter does ${a.n} start with?`);
+  say(`${intro}${spoken}! What letter does ${spoken} start with?`);
 }
 
 /* ---- answers ---- */
@@ -523,7 +584,7 @@ function evolve() {
 
 function afterEvolve() {
   S.level++;
-  if (S.level >= LEVELS) { win(); return; }
+  if (S.level >= LEVELS) { erupt(); return; }
   show('game');
   startLevel();
 }
@@ -534,6 +595,58 @@ function win() {
   sfx.fanfare(); setTimeout(sfx.roar, 700);
   confetti();
   say('Hooray! You did it! You are a mighty Spinosaurus! Roar!');
+}
+
+/* ---- volcano eruption (the big finale) ---- */
+let lavaRAF = null;
+function erupt() {
+  const v = document.querySelector('.volcano');
+  if (!v.querySelector('.lava-flow')) { const f = document.createElement('div'); f.className = 'lava-flow'; v.prepend(f); }
+  $('eruptDino').innerHTML = dinoSVG(DINOS[DINOS.length - 1]);
+  $('eruptTitle').textContent = 'Uh oh! The volcano is rumbling...';
+  show('erupt');
+  say('Uh oh! The volcano is rumbling!', false);
+  v.classList.add('rumble', 'hot'); sfx.rumble();
+  setTimeout(() => {
+    $('eruptTitle').textContent = '💥 KA-BOOM! 💥';
+    sfx.boom(); say('Ka-boom!', false);
+    document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
+    document.querySelector('.sky-tint').classList.add('on');
+    v.classList.add('flowing');
+    startLava(v);
+  }, 2200);
+  setTimeout(() => { v.classList.remove('rumble'); win(); }, 5600);
+}
+function startLava(v) {
+  const c = $('eruptCanvas'), dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = v.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top;
+  const k = Math.min(innerWidth, innerHeight) / 800, groundY = innerHeight * 0.87;
+  const colors = ['#ffe14d', '#ffb300', '#ff7043', '#e53935'], parts = [], t0 = performance.now();
+  function frame(t) {
+    const el = t - t0;
+    const rate = el < 1500 ? 7 : el < 5000 ? 3 : el < 7500 ? 1 : 0;
+    for (let i = 0; i < rate; i++) parts.push({ x: cx + (Math.random() - .5) * 20 * k, y: cy, vx: (Math.random() - .5) * 7 * k, vy: -(9 + Math.random() * 10) * k, r: (5 + Math.random() * 9) * k, c: pick(colors) });
+    if (rate && Math.random() < .5) parts.push({ smoke: true, x: cx + (Math.random() - .5) * 30 * k, y: cy - 10 * k, vx: (Math.random() - .5) * 1.2 * k, vy: -(1 + Math.random() * 1.5) * k, r: (14 + Math.random() * 10) * k, a: .55 });
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.x += p.vx; p.y += p.vy;
+      if (p.smoke) { p.r += .5 * k; p.a -= .004; if (p.a <= 0) { parts.splice(i, 1); continue; } ctx.fillStyle = `rgba(105,95,95,${p.a})`; }
+      else { p.vy += .32 * k; if (p.y > groundY) { parts.splice(i, 1); continue; } ctx.fillStyle = p.c; }
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    lavaRAF = (rate || parts.length) ? requestAnimationFrame(frame) : null;
+  }
+  cancelAnimationFrame(lavaRAF);
+  lavaRAF = requestAnimationFrame(frame);
+}
+function resetVolcano() {
+  cancelAnimationFrame(lavaRAF); lavaRAF = null;
+  const c = $('eruptCanvas'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  const v = document.querySelector('.volcano'); v.classList.remove('rumble', 'hot', 'flowing');
+  document.querySelector('.sky-tint').classList.remove('on');
+  document.querySelectorAll('.confetti').forEach(c => c.remove());
 }
 
 /* ---- effects ---- */
@@ -581,7 +694,7 @@ $('dinoPath').innerHTML = DINOS.map((d, i) =>
 
 /* ============ buttons ============ */
 $('startBtn').addEventListener('click', () => { say("Let's go!", false); setTimeout(startGame, 300); });
-$('homeBtn').addEventListener('click', () => { try { speechSynthesis.cancel(); } catch (e) {} show('title'); });
+$('homeBtn').addEventListener('click', () => { try { speechSynthesis.cancel(); } catch (e) {} resetVolcano(); show('title'); });
 $('sayBtn').addEventListener('click', () => say(lastSpoken));
 $('factSay').addEventListener('click', () => say($('factText').textContent));
 $('growBtn').addEventListener('click', evolve);
