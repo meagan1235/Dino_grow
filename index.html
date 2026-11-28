@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Dino Grow!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3b2a1a;--orange:#ff9f1c;--pink:#ff5fa2;--purple:#7b5cff;--green:#4cc94c;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Fredoka','Chalkboard SE','Comic Sans MS',sans-serif;color:var(--ink);touch-action:manipulation;}
+body{background:linear-gradient(#6fcbff,#c8efff 75%);}
+button{font-family:inherit;cursor:pointer;}
+
+/* scenery */
+.sun{position:fixed;top:4vh;right:5vw;width:14vmin;height:14vmin;border-radius:50%;background:#ffd93b;box-shadow:0 0 0 2vmin rgba(255,217,59,.35);z-index:0}
+.cloud{position:fixed;background:#fff;border-radius:999px;opacity:.9;z-index:0;animation:drift 60s linear infinite}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:15%;top:-70%}
+.cloud::after{width:40%;height:130%;left:50%;top:-45%}
+.c1{width:20vmin;height:6vmin;top:12vh;left:-25vmin}
+.c2{width:14vmin;height:4.5vmin;top:24vh;left:-25vmin;animation-duration:85s;animation-delay:-40s}
+@keyframes drift{to{transform:translateX(140vw)}}
+.volcano{position:fixed;bottom:13vh;left:58vw;width:0;height:0;border-left:16vmin solid transparent;border-right:16vmin solid transparent;border-bottom:20vmin solid #a0705a;z-index:0}
+.volcano::after{content:'';position:absolute;left:-4vmin;top:-1vmin;width:8vmin;height:3vmin;background:#ff7043;border-radius:0 0 50% 50%}
+#ground{position:fixed;left:0;right:0;bottom:0;height:14vh;background:#7ccf5a;border-top:1.2vh solid #5bb03c;z-index:0}
+
+/* screens */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 16px 15vh;z-index:2;text-align:center}
+.screen.active{display:flex}
+.logo{font-size:clamp(48px,min(10vw,12vh),120px);margin:0;color:#fff;line-height:1;letter-spacing:.02em;
+  text-shadow:0 .06em 0 var(--purple),.04em 0 0 var(--purple),-.04em 0 0 var(--purple),0 -.04em 0 var(--purple),0 .12em .1em rgba(0,0,0,.2)}
+.logo span{color:#ffe14d}
+.sub{font-size:clamp(20px,3.4vw,32px);font-weight:700;background:rgba(255,255,255,.85);padding:.3em .9em;border-radius:999px;margin:1.5vh 0 3vh}
+.big-btn{font-size:clamp(30px,5.5vw,52px);font-weight:700;padding:.35em 1.4em;border:none;border-radius:999px;background:var(--orange);color:#fff;box-shadow:0 .16em 0 #c56f00;transition:transform .08s}
+.big-btn:active{transform:translateY(.12em);box-shadow:0 .04em 0 #c56f00}
+.big-btn.green{background:var(--green);box-shadow:0 .16em 0 #2f9a2f}
+.icon-btn{font-size:30px;width:62px;height:62px;border-radius:50%;border:none;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.15);flex:none;display:flex;align-items:center;justify-content:center;padding:0}
+.icon-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+
+/* title */
+#titleDino{width:min(36vmin,320px);animation:bob 2s ease-in-out infinite}
+.path{display:flex;align-items:flex-end;gap:1.2vw;margin-top:3vh;background:rgba(255,255,255,.6);padding:10px 18px;border-radius:24px}
+.path div{display:flex;flex-direction:column;align-items:center;font-size:clamp(10px,1.5vw,15px);font-weight:700}
+.path .arrow{font-size:clamp(14px,2.4vw,24px);align-self:center;opacity:.5}
+
+/* game */
+.topbar{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:10px}
+.me{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.85);border-radius:999px;padding:4px 18px 4px 8px;text-align:left}
+.me-dino{width:72px}
+.me-name{font-weight:700;font-size:clamp(16px,2.4vw,24px)}
+.level-label{font-size:clamp(13px,1.8vw,18px);opacity:.75}
+.steps{display:flex;gap:6px;background:rgba(255,255,255,.85);border-radius:999px;padding:6px 14px}
+.steps span{font-size:clamp(24px,3.6vw,36px);opacity:.22;filter:grayscale(1);transition:all .3s}
+.steps span.on{opacity:1;filter:none;animation:pop .5s}
+.right-tools{display:flex;gap:10px}
+#game{justify-content:center;padding-top:100px}
+.prompt{font-size:clamp(26px,4.6vw,46px);font-weight:700;background:#fff;border-radius:999px;padding:.2em 1em;box-shadow:0 6px 0 rgba(0,0,0,.1);margin-bottom:2vh}
+.stage{width:min(920px,94vw);min-height:34vh;background:rgba(255,255,255,.88);border-radius:32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:1.5vmin;padding:2vmin;border:4px dashed rgba(123,92,255,.35)}
+.item{position:relative;line-height:1;padding:.08em;border-radius:24%;transition:transform .15s,background .15s;cursor:pointer}
+.item.counted{background:rgba(255,95,162,.18);transform:scale(1.06)}
+.item .badge{position:absolute;top:-.12em;right:-.12em;background:var(--pink);color:#fff;font-weight:700;border-radius:50%;width:.55em;height:.55em;font-size:.6em;display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.item .badge b{font-size:.6em}
+.animal-wrap{display:flex;flex-direction:column;align-items:center}
+.animal{font-size:min(21vmin,190px);line-height:1.05}
+.word{font-size:min(8vmin,64px);font-weight:700;letter-spacing:.06em;min-height:1.3em}
+.word .first{color:var(--pink);font-size:1.35em}
+.choices{display:flex;gap:4vw;margin-top:3vh}
+.choice{width:clamp(100px,19vw,180px);height:clamp(100px,19vw,180px);font-size:clamp(60px,12vw,118px);font-weight:700;border:none;border-radius:30px;color:var(--ink);box-shadow:0 9px 0 rgba(0,0,0,.18);transition:transform .1s,opacity .3s;line-height:1;padding:0}
+.choice:nth-child(1){background:#ffe066}.choice:nth-child(2){background:#9fe4ff}.choice:nth-child(3){background:#ffb6d5}
+.choice:active{transform:translateY(6px);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.choice.wrong{animation:wiggle .5s;opacity:.3}
+.choice.right{background:#6fe36f!important;animation:bounce .6s}
+#buddy{position:absolute;left:2vw;bottom:10vh;z-index:1;pointer-events:none;transition:width .6s}
+#buddy.hop{animation:hop .6s}
+
+/* fact */
+.card{background:#fff;border-radius:36px;padding:3vh 4vw 4vh;width:min(780px,92vw);box-shadow:0 12px 0 rgba(0,0,0,.12);position:relative;margin-bottom:4vh;border:6px solid #ffe066}
+.card-top{font-size:clamp(22px,3.4vw,34px);font-weight:700;color:var(--purple)}
+.card-title{font-size:clamp(36px,6vw,60px);font-weight:700;margin:.2em 0}
+#factText{font-size:clamp(26px,4.2vw,42px);line-height:1.3;margin:.4em 0 .2em;font-weight:500}
+.card .icon-btn{position:absolute;right:-14px;top:-14px;background:#ffe066}
+.stars{font-size:clamp(34px,6vw,60px)}
+
+/* evolve */
+.evolve-title{position:relative;z-index:3;font-size:clamp(30px,5.5vw,56px);font-weight:700;background:#fff;padding:.2em .9em;border-radius:999px;min-height:1.5em;margin-bottom:2vh}
+.evolve-stage{height:50vh;width:min(90vw,700px);display:flex;align-items:flex-end;justify-content:center;position:relative}
+#evolveDino{transition:width .7s cubic-bezier(.3,1.6,.5,1)}
+#evolveDino.shake{animation:shake .25s infinite}
+#evolveDino.flash{filter:brightness(4) saturate(0);transition:filter .3s}
+.sparkle{position:absolute;font-size:6vmin;pointer-events:none;animation:sparkle 1.2s ease-out forwards}
+#nextBtn{margin-top:3vh;visibility:hidden}
+
+/* win */
+#winDino{width:min(52vmin,460px);animation:bob 1.6s ease-in-out infinite}
+.confetti{position:fixed;top:-20px;width:14px;height:20px;z-index:50;pointer-events:none;animation:fall linear forwards;border-radius:3px}
+.burst{position:fixed;font-size:40px;z-index:60;pointer-events:none;animation:burst .8s ease-out forwards}
+
+.dino-svg{width:100%;height:auto;display:block;overflow:visible}
+
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes wiggle{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+@keyframes bounce{30%{transform:scale(1.2)}60%{transform:scale(.92)}100%{transform:scale(1.05)}}
+@keyframes hop{40%{transform:translateY(-50px) rotate(-6deg)}70%{transform:translateY(0)}85%{transform:translateY(-12px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px) rotate(-2deg)}75%{transform:translateX(8px) rotate(2deg)}}
+@keyframes sparkle{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(180deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes burst{0%{opacity:1;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.3)}}
+
+@media (max-height:700px){.stage{min-height:28vh}.choices{margin-top:2vh}.me-dino{width:56px}}
+</style>
+</head>
+<body>
+<div class="sun"></div>
+<div class="cloud c1"></div><div class="cloud c2"></div>
+<div class="volcano"></div>
+<div id="ground"></div>
+
+<!-- TITLE -->
+<section id="title" class="screen active">
+  <h1 class="logo">Dino <span>Grow!</span></h1>
+  <div class="sub">Help a little dino grow into a mighty Spinosaurus!</div>
+  <div id="titleDino"></div>
+  <button class="big-btn" id="startBtn">▶ Play</button>
+  <div id="dinoPath" class="path"></div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <div id="buddy"></div>
+  <header class="topbar">
+    <button class="icon-btn" id="homeBtn" aria-label="Home">🏠</button>
+    <div class="me">
+      <div id="meDino" class="me-dino"></div>
+      <div><div id="meName" class="me-name"></div><div id="levelLabel" class="level-label"></div></div>
+    </div>
+    <div class="right-tools">
+      <div id="steps" class="steps"></div>
+      <button class="icon-btn" id="sayBtn" aria-label="Say it again">🔊</button>
+    </div>
+  </header>
+  <div id="prompt" class="prompt"></div>
+  <div id="stage" class="stage"></div>
+  <div id="choices" class="choices"></div>
+</section>
+
+<!-- FACT -->
+<section id="fact" class="screen">
+  <div class="card">
+    <button class="icon-btn" id="factSay" aria-label="Read it again">🔊</button>
+    <div class="card-top" id="factTop"></div>
+    <div class="stars">⭐⭐⭐</div>
+    <div class="card-title">🦴 Dino Fact! 🦴</div>
+    <p id="factText"></p>
+  </div>
+  <button class="big-btn green" id="growBtn">✨ Grow! ✨</button>
+</section>
+
+<!-- EVOLVE -->
+<section id="evolve" class="screen">
+  <div id="evolveTitle" class="evolve-title"></div>
+  <div class="evolve-stage" id="evolveStage"><div id="evolveDino"></div></div>
+  <button class="big-btn" id="nextBtn">Next Level ▶</button>
+</section>
+
+<!-- WIN -->
+<section id="win" class="screen">
+  <h1 class="logo">You <span>did it!</span></h1>
+  <div class="sub">You are a mighty Spinosaurus! 🦖</div>
+  <div id="winDino"></div>
+  <button class="big-btn green" id="againBtn">🔁 Play Again</button>
+</section>
+
+<script>
+/* ============ helpers ============ */
+const $ = id => document.getElementById(id);
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ============ the dinosaurs (small to big) ============ */
+const DINOS = [
+  { name:'Anchiornis',    art:'an', speak:'Ang-kee-or-nis', size:.42, body:'#7a7f99', dark:'#5d6178', belly:'#e3e6f5', wing:'#2e2e3c', bars:true, tailFan:true, crest:'fluff', crestColor:'#e2553b' },
+  { name:'Microraptor',   art:'a',  speak:'Microraptor',    size:.50, body:'#34417a', dark:'#262f5c', belly:'#8fa2e6', wing:'#1b2350', tailFan:true, legWing:true, crest:'fluff', crestColor:'#43d6ff' },
+  { name:'Velociraptor',  art:'a',  speak:'Velociraptor',   size:.58, body:'#d08440', dark:'#a8662c', belly:'#f6dbb0', wing:'#8a4b1d', stripe:'#8a4b1d', sickle:true },
+  { name:'Dilophosaurus', art:'a',  speak:'Dilophosaurus',  size:.68, body:'#4fb350', dark:'#3a8f3b', belly:'#cdf3ae', stripe:'#2f7a30', crest:'double', crestColor:'#ff5d73' },
+  { name:'Ceratosaurus',  art:'a',  speak:'Ceratosaurus',   size:.78, body:'#ff8c42', dark:'#d9702c', belly:'#ffe2b8', stripe:'#c95f1a', noseHorn:true, horn:'#fff1bf' },
+  { name:'Allosaurus',    art:'an', speak:'Allosaurus',     size:.88, body:'#9b5bc0', dark:'#7c4499', belly:'#ecd3f8', stripe:'#6d3589', browHorns:true, horn:'#ff6fa8' },
+  { name:'Spinosaurus',   art:'a',  speak:'Spinosaurus',    size:1.0, body:'#2a9d8f', dark:'#1f7a6f', belly:'#c3f2ea', sail:true, sailColor:'#ff7b54', longSnout:true, stripe:'#1a6d63' }
+];
+
+function dinoSVG(d) {
+  const o = '#3b2a1a';
+  const st = `stroke="${o}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const leg = (x, fill, sickle) =>
+    `<path d="M${x-13} 84 Q${x-15} 108 ${x-6} 124 L${x+9} 124 Q${x+13} 106 ${x+12} 84 Z" fill="${fill}" ${st}/>` +
+    `<ellipse cx="${x+5}" cy="127" rx="13" ry="5" fill="${fill}" ${st}/>` +
+    (sickle ? `<path d="M${x+14} 123 Q${x+22} 112 ${x+26} 120" fill="none" stroke="${o}" stroke-width="3.5" stroke-linecap="round"/>` : '');
+  let s = `<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" class="dino-svg" role="img" aria-label="${d.name}">`;
+  if (d.sail) {
+    s += `<path d="M58 66 C56 30 72 2 94 2 C116 2 130 28 132 62 Z" fill="${d.sailColor}" ${st}/>`;
+    [[70,30],[82,12],[94,6],[106,10],[118,24]].forEach(([x,y]) => s += `<path d="M${x} 62 L${x} ${y}" stroke="${o}" stroke-width="2.5" opacity=".35" stroke-linecap="round"/>`);
+  }
+  if (d.tailFan) s += `<path d="M32 52 Q4 54 0 30 Q12 36 18 34 Q4 22 8 8 Q24 24 36 44 Z" fill="${d.wing}" ${st}/>`;
+  s += `<path d="M70 62 Q34 58 6 34 Q12 74 72 96 Z" fill="${d.body}" ${st}/>`;           // tail
+  s += leg(114, d.dark, d.sickle);                                                          // far leg
+  s += `<path d="M116 60 Q130 46 140 34 L162 44 Q148 62 136 86 Z" fill="${d.body}" ${st}/>`; // neck
+  s += `<ellipse cx="98" cy="76" rx="44" ry="29" fill="${d.body}" ${st}/>`;                 // body
+  s += `<ellipse cx="104" cy="88" rx="27" ry="11" fill="${d.belly}"/>`;                     // belly
+  if (d.stripe) s += `<path d="M80 50 Q85 58 82 66 M95 47 Q100 55 97 64 M110 49 Q115 57 112 64" stroke="${d.stripe}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  if (d.legWing) s += `<path d="M84 104 Q64 116 44 138 Q68 136 84 124 Z" fill="${d.wing}" ${st}/>`;
+  s += leg(90, d.body, d.sickle);                                                           // near leg
+  if (d.wing && (d.bars || d.tailFan || d.sickle)) {                                        // feathered arm
+    s += `<path d="M128 72 Q154 80 156 100 Q150 108 140 104 Q136 112 124 108 Q118 96 112 94 Q114 80 128 72 Z" fill="${d.wing}" ${st}/>`;
+    if (d.bars) s += `<path d="M120 88 L146 94 M118 98 L140 102" stroke="#fff" stroke-width="3.5" opacity=".9" stroke-linecap="round"/>`;
+  } else {
+    s += `<path d="M136 76 Q150 82 148 96" stroke="${o}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M136 76 Q150 82 148 96" stroke="${d.body}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+  }
+  // head decorations (drawn behind head)
+  if (d.crest === 'fluff')  s += `<path d="M144 22 L138 8 L150 17 L152 2 L159 16 L168 6 L166 20 Z" fill="${d.crestColor}" ${st}/>`;
+  if (d.crest === 'double') s += `<path d="M144 24 Q146 0 168 8 L170 22 Z" fill="${d.crestColor}" ${st}/><path d="M156 22 Q160 2 180 12 L178 26 Z" fill="${d.crestColor}" ${st}/>`;
+  if (d.noseHorn)  s += `<path d="M166 22 L172 4 L180 24 Z" fill="${d.horn}" ${st}/>`;
+  if (d.browHorns) s += `<path d="M146 22 L150 9 L160 20 Z" fill="${d.horn}" ${st}/>`;
+  // head
+  if (d.longSnout) {
+    s += `<path d="M138 34 Q140 18 156 18 Q168 18 172 26 L194 32 Q199 38 192 43 L148 47 Q138 44 138 34 Z" fill="${d.body}" ${st}/>`;
+    s += `<path d="M158 41 L190 39" stroke="${o}" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="190" cy="34" r="1.6" fill="${o}"/>`;
+    s += `<ellipse cx="164" cy="37" rx="4.5" ry="2.8" fill="#ff8fa3" opacity=".6"/>`;
+  } else {
+    s += `<path d="M138 34 Q140 18 158 18 Q178 18 184 30 Q186 40 176 44 L146 46 Q138 44 138 34 Z" fill="${d.body}" ${st}/>`;
+    s += `<path d="M156 39 Q168 43 180 37" stroke="${o}" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="178" cy="28" r="1.6" fill="${o}"/>`;
+    s += `<ellipse cx="165" cy="35" rx="4.5" ry="2.8" fill="#ff8fa3" opacity=".6"/>`;
+  }
+  s += `<circle cx="153" cy="29" r="6.5" fill="#fff" stroke="${o}" stroke-width="2.5"/><circle cx="154.5" cy="29" r="3.6" fill="${o}"/><circle cx="156" cy="27.3" r="1.3" fill="#fff"/>`;
+  return s + `</svg>`;
+}
+
+/* ============ dinosaur facts (kid friendly) ============ */
+const FACTS = [
+  "Spinosaurus had a giant sail on its back. Some of the spines in its sail were taller than a grown-up!",
+  "Spinosaurus loved to eat fish. It lived near rivers and had a long snout, kind of like a crocodile.",
+  "Spinosaurus was even longer than Tyrannosaurus rex!",
+  "Anchiornis was about as big as a crow. Scientists found out it had black and white wings and a red crest on its head!",
+  "Microraptor had four wings! It had feathers on its arms and on its legs.",
+  "Microraptor's feathers were shiny and black, like a crow's feathers.",
+  "Velociraptor was about the size of a turkey, and it was covered in feathers.",
+  "Dilophosaurus had two crests on top of its head. Its name means two-crested lizard.",
+  "Ceratosaurus had a horn on its nose.",
+  "Allosaurus had two little horns, one above each eye.",
+  "Birds are living dinosaurs! The birds you see outside are cousins of the dinosaurs.",
+  "Dinosaurs hatched out of eggs, just like baby birds do.",
+  "Some dinosaur eggs were as big as a football!",
+  "The word dinosaur means terrible lizard.",
+  "Triceratops had three horns on its face.",
+  "Ankylosaurus had a big bony club on the end of its tail.",
+  "Stegosaurus had big plates on its back, but its brain was only about the size of a walnut!",
+  "Tyrannosaurus rex had tiny arms, but its teeth were as big as bananas!",
+  "Brachiosaurus had a super long neck so it could eat leaves at the tops of tall trees.",
+  "Parasaurolophus had a long tube on its head. It may have used it to make loud honking sounds.",
+  "Pachycephalosaurus had a very thick, round head, like a built-in helmet.",
+  "Argentinosaurus was one of the biggest animals ever to walk on land. It was longer than two school buses!",
+  "Dinosaurs lived on every continent, even icy Antarctica!",
+  "Fossils are dinosaur bones that slowly turned into stone over a very, very long time.",
+  "People who dig up and study dinosaur fossils are called paleontologists.",
+  "Some dinosaurs swallowed stones to help mash up the food in their tummies.",
+  "Maiasaura mommies took care of their babies in nests. Its name means good mother lizard.",
+  "Iguanodon had a big spiky thumb.",
+  "Therizinosaurus had giant claws that were longer than your whole arm!",
+  "Dinosaurs lived a very long time ago, long before there were any people.",
+  "Compsognathus was a little dinosaur, only about the size of a chicken."
+];
+
+/* ============ things to count and animals ============ */
+const THINGS = [
+  {e:'🥚', one:'egg', many:'eggs'}, {e:'🦴', one:'bone', many:'bones'}, {e:'🌴', one:'palm tree', many:'palm trees'},
+  {e:'🐟', one:'fish', many:'fish'}, {e:'⭐', one:'star', many:'stars'}, {e:'🍓', one:'strawberry', many:'strawberries'},
+  {e:'🦋', one:'butterfly', many:'butterflies'}, {e:'🌸', one:'flower', many:'flowers'}, {e:'🍎', one:'apple', many:'apples'},
+  {e:'🐞', one:'ladybug', many:'ladybugs'}, {e:'🍃', one:'leaf', many:'leaves'}, {e:'🐚', one:'shell', many:'shells'},
+  {e:'🦕', one:'little dino', many:'little dinos'}, {e:'🍄', one:'mushroom', many:'mushrooms'}, {e:'🌋', one:'volcano', many:'volcanoes'}
+];
+const ANIMALS = [
+  {e:'🐊', n:'Alligator'}, {e:'🐜', n:'Ant'}, {e:'🐝', n:'Bee'}, {e:'🐻', n:'Bear'}, {e:'🐄', n:'Cow'}, {e:'🐱', n:'Cat'},
+  {e:'🐶', n:'Dog'}, {e:'🦆', n:'Duck'}, {e:'🐘', n:'Elephant'}, {e:'🐸', n:'Frog'}, {e:'🦊', n:'Fox'}, {e:'🦒', n:'Giraffe'},
+  {e:'🐐', n:'Goat'}, {e:'🦍', n:'Gorilla'}, {e:'🐴', n:'Horse'}, {e:'🦛', n:'Hippo'}, {e:'🦘', n:'Kangaroo'}, {e:'🐨', n:'Koala'},
+  {e:'🦁', n:'Lion'}, {e:'🐒', n:'Monkey'}, {e:'🐭', n:'Mouse'}, {e:'🦉', n:'Owl'}, {e:'🐙', n:'Octopus'}, {e:'🐷', n:'Pig'},
+  {e:'🐧', n:'Penguin'}, {e:'🦏', n:'Rhino'}, {e:'🦝', n:'Raccoon'}, {e:'🐍', n:'Snake'}, {e:'🐌', n:'Snail'}, {e:'🦈', n:'Shark'},
+  {e:'🐯', n:'Tiger'}, {e:'🐢', n:'Turtle'}, {e:'🦄', n:'Unicorn'}, {e:'🐳', n:'Whale'}, {e:'🐺', n:'Wolf'}, {e:'🦓', n:'Zebra'}
+];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const LETTER_SAY = {A:'Ay',B:'Bee',C:'See',D:'Dee',E:'Ee',F:'Eff',G:'Gee',H:'Aitch',I:'Eye',J:'Jay',K:'Kay',L:'El',M:'Em',N:'En',O:'Oh',P:'Pee',Q:'Cue',R:'Ar',S:'Ess',T:'Tee',U:'You',V:'Vee',W:'Double you',X:'Ex',Y:'Why',Z:'Zee'};
+
+const LEVELS = 6, PER_LEVEL = 4;
+
+/* ============ sound ============ */
+let actx = null;
+function audio() {
+  try {
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+  return actx;
+}
+function tone(f, start, dur, type = 'sine', vol = .18, f2) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + start, osc = a.createOscillator(), g = a.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(f, t);
+  if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g).connect(a.destination); osc.start(t); osc.stop(t + dur + .05);
+}
+const sfx = {
+  right(){ tone(660,0,.15); tone(880,.1,.15); tone(1320,.2,.3); },
+  wrong(){ tone(260,0,.18,'triangle',.15); tone(200,.15,.25,'triangle',.15); },
+  tap(n){ tone(400 + n*40, 0, .12, 'triangle', .12); },
+  fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.3,'square',.07)); },
+  magic(){ for(let i=0;i<8;i++) tone(600+i*150, i*.08, .2, 'sine', .1); },
+  roar(){ tone(180,0,1.0,'sawtooth',.12,55); tone(120,.05,1.0,'sawtooth',.08,40); }
+};
+
+/* ============ voice ============ */
+let voice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  const pref = ['Samantha','Karen','Moira','Tessa','Google US English','Aria','Jenny'];
+  voice = vs.find(v => pref.some(p => v.name.includes(p)) && v.lang.startsWith('en')) || vs.find(v => v.lang && v.lang.startsWith('en-US')) || vs.find(v => v.lang && v.lang.startsWith('en')) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let lastSpoken = '';
+function say(text, remember = true) {
+  if (remember) lastSpoken = text;
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = .88; u.pitch = 1.15; u.lang = 'en-US';
+    if (voice) u.voice = voice;
+    window._utter = u; // keep a reference so some browsers don't drop it
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/* ============ game state ============ */
+const S = { level:0, q:0, lock:false, usedAnimals:[], lastThing:null, factOrder:[], current:null };
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+
+function chooseFacts() {
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('dinoGrowSeenFacts') || '[]'); } catch (e) {}
+  let fresh = FACTS.map((_, i) => i).filter(i => !seen.includes(i));
+  if (fresh.length < LEVELS) { seen = []; fresh = FACTS.map((_, i) => i); try { localStorage.setItem('dinoGrowSeenFacts', '[]'); } catch (e) {} }
+  S.factOrder = shuffle(fresh).slice(0, LEVELS);
+}
+function markFactSeen(i) {
+  try {
+    const seen = JSON.parse(localStorage.getItem('dinoGrowSeenFacts') || '[]');
+    if (!seen.includes(i)) seen.push(i);
+    localStorage.setItem('dinoGrowSeenFacts', JSON.stringify(seen));
+  } catch (e) {}
+}
+
+function startGame() {
+  audio();
+  S.level = 0; S.q = 0; S.usedAnimals = []; S.lastThing = null;
+  chooseFacts();
+  show('game');
+  startLevel();
+}
+
+function startLevel() {
+  const d = DINOS[S.level];
+  $('meDino').innerHTML = dinoSVG(d);
+  $('meName').textContent = d.name;
+  $('levelLabel').textContent = `Level ${S.level + 1} of ${LEVELS}`;
+  $('buddy').innerHTML = dinoSVG(d);
+  $('buddy').style.width = (10 + d.size * 14) + 'vw';
+  $('steps').innerHTML = Array.from({length: PER_LEVEL}, () => '<span>🐾</span>').join('');
+  S.q = 0;
+  nextQuestion();
+}
+
+function nextQuestion() {
+  S.lock = false;
+  const intro = S.q === 0 ? `Level ${S.level + 1}! You are ${DINOS[S.level].art} ${DINOS[S.level].speak}! ` : '';
+  if (S.q % 2 === 0) numberQuestion(intro); else letterQuestion(intro);
+}
+
+/* ---- counting ---- */
+function numberQuestion(intro) {
+  const max = Math.min(12, 6 + S.level * 2);            // 6, 8, 10, then 12
+  const n = 2 + rand(max - 1);                          // 2..max
+  let thing; do { thing = pick(THINGS); } while (thing === S.lastThing);
+  S.lastThing = thing;
+
+  const opts = [n - 2, n - 1, n + 1, n + 2, n + 3, n - 3].filter(x => x >= 1 && x <= 12);
+  const choices = shuffle([n, ...shuffle(opts).slice(0, 2)]);
+
+  $('prompt').innerHTML = `How many ${thing.e} ${thing.many}?`;
+  const stage = $('stage'); stage.innerHTML = '';
+  const size = n <= 4 ? 16 : n <= 8 ? 12 : 9.5;
+  const counted = [];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div');
+    el.className = 'item'; el.style.fontSize = size + 'vmin';
+    el.innerHTML = `${thing.e}`;
+    el.addEventListener('click', () => {
+      const idx = counted.indexOf(el);
+      if (idx >= 0) { counted.splice(idx, 1); el.classList.remove('counted'); el.querySelector('.badge')?.remove(); }
+      else { counted.push(el); el.classList.add('counted'); }
+      counted.forEach((c, k) => {
+        let b = c.querySelector('.badge');
+        if (!b) { b = document.createElement('div'); b.className = 'badge'; c.appendChild(b); }
+        b.innerHTML = `<b>${k + 1}</b>`;
+      });
+      if (idx < 0) { sfx.tap(counted.length); say(String(counted.length), false); }
+    });
+    stage.appendChild(el);
+  }
+  const tip = S.level === 0 ? ' Tap each one to count!' : '';
+  S.current = { type:'num', answer:n, rightSpeech:`Yes! ${n} ${n === 1 ? thing.one : thing.many}!`, hint:'Count them again.' };
+  renderChoices(choices);
+  say(`${intro}How many ${thing.many}?${tip}`);
+}
+
+/* ---- letters ---- */
+function letterQuestion(intro) {
+  let pool = ANIMALS.filter(a => !S.usedAnimals.includes(a.n));
+  if (!pool.length) { S.usedAnimals = []; pool = ANIMALS; }
+  const a = pick(pool); S.usedAnimals.push(a.n);
+  const L = a.n[0];
+  const others = shuffle(LETTERS.filter(x => x !== L)).slice(0, 2);
+  const choices = shuffle([L, ...others]);
+
+  $('prompt').textContent = 'What letter does it start with?';
+  $('stage').innerHTML = `<div class="animal-wrap"><div class="animal">${a.e}</div><div class="word" id="word">?</div></div>`;
+  S.current = {
+    type:'letter', answer:L, word:a.n,
+    rightSpeech:`Yes! ${LETTER_SAY[L]} is for ${a.n}!`,
+    hint:`Listen... ${a.n}.`
+  };
+  renderChoices(choices);
+  say(`${intro}${a.n}! What letter does ${a.n} start with?`);
+}
+
+/* ---- answers ---- */
+function renderChoices(values) {
+  const box = $('choices'); box.innerHTML = '';
+  values.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'choice'; b.textContent = v;
+    b.addEventListener('click', () => answer(b, v));
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, v) {
+  if (S.lock || btn.disabled) return;
+  const c = S.current;
+  if (v === c.answer) {
+    S.lock = true;
+    btn.classList.add('right');
+    sfx.right(); burst(btn);
+    if (c.type === 'letter') $('word').innerHTML = `<span class="first">${c.word[0]}</span>${c.word.slice(1).toUpperCase()}`;
+    const step = $('steps').children[S.q]; if (step) step.classList.add('on');
+    const buddy = $('buddy'); buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop');
+    say(c.rightSpeech);
+    setTimeout(() => {
+      S.q++;
+      if (S.q >= PER_LEVEL) levelComplete(); else nextQuestion();
+    }, 2600);
+  } else {
+    sfx.wrong();
+    btn.classList.add('wrong'); btn.disabled = true;
+    say(`${pick(['Oops! Try again.', 'Almost! Try another one.', 'Not that one. Try again!'])} ${c.hint}`);
+  }
+}
+
+/* ---- level complete: fact ---- */
+function levelComplete() {
+  const fi = S.factOrder[S.level];
+  const fact = FACTS[fi];
+  markFactSeen(fi);
+  $('factTop').textContent = `Level ${S.level + 1} done!`;
+  $('factText').textContent = fact;
+  show('fact');
+  sfx.fanfare();
+  setTimeout(() => say(`Great job! Here's a dino fact. ${fact}`), 500);
+}
+
+/* ---- evolve ---- */
+function evolve() {
+  const from = DINOS[S.level], to = DINOS[S.level + 1];
+  const el = $('evolveDino'), title = $('evolveTitle'), next = $('nextBtn');
+  next.style.visibility = 'hidden';
+  el.className = ''; el.innerHTML = dinoSVG(from);
+  el.style.width = `min(${from.size*88}vw, ${from.size*62}vh)`;
+  title.textContent = 'Something is happening...';
+  show('evolve');
+  say('Ooh! Something is happening!', false);
+  setTimeout(() => { el.classList.add('shake'); sfx.magic(); sparkles(); }, 500);
+  setTimeout(() => el.classList.add('flash'), 1700);
+  setTimeout(() => {
+    el.innerHTML = dinoSVG(to);
+    el.style.width = `min(${to.size*88}vw, ${to.size*62}vh)`;
+    el.classList.remove('shake');
+  }, 2100);
+  setTimeout(() => {
+    el.classList.remove('flash');
+    title.textContent = `You grew into ${to.art} ${to.name}!`;
+    if (to.sail) sfx.roar(); else sfx.right();
+    say(`Wow! You grew into ${to.art} ${to.speak}!`);
+    next.textContent = S.level + 1 === LEVELS ? '🎉 Celebrate! 🎉' : 'Next Level ▶';
+    next.style.visibility = 'visible';
+  }, 2400);
+}
+
+function afterEvolve() {
+  S.level++;
+  if (S.level >= LEVELS) { win(); return; }
+  show('game');
+  startLevel();
+}
+
+function win() {
+  $('winDino').innerHTML = dinoSVG(DINOS[DINOS.length - 1]);
+  show('win');
+  sfx.fanfare(); setTimeout(sfx.roar, 700);
+  confetti();
+  say('Hooray! You did it! You are a mighty Spinosaurus! Roar!');
+}
+
+/* ---- effects ---- */
+function burst(el) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('div');
+    s.className = 'burst'; s.textContent = pick(['⭐','✨','🌟']);
+    const ang = (i / 8) * Math.PI * 2;
+    s.style.left = (r.left + r.width / 2 - 20) + 'px'; s.style.top = (r.top + r.height / 2 - 20) + 'px';
+    s.style.setProperty('--dx', Math.cos(ang) * 120 + 'px'); s.style.setProperty('--dy', Math.sin(ang) * 120 + 'px');
+    document.body.appendChild(s); setTimeout(() => s.remove(), 900);
+  }
+}
+function sparkles() {
+  const stage = $('evolveStage');
+  for (let i = 0; i < 16; i++) {
+    setTimeout(() => {
+      const s = document.createElement('div');
+      s.className = 'sparkle'; s.textContent = pick(['✨','⭐','💫']);
+      s.style.left = (30 + Math.random() * 40) + '%'; s.style.top = (20 + Math.random() * 60) + '%';
+      s.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); s.style.setProperty('--dy', (Math.random() * -120) + 'px');
+      stage.appendChild(s); setTimeout(() => s.remove(), 1300);
+    }, i * 90);
+  }
+}
+function confetti() {
+  const colors = ['#ff5fa2','#ffe14d','#4cc94c','#6fcbff','#ff9f1c','#7b5cff'];
+  for (let i = 0; i < 120; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = pick(colors);
+    c.style.animationDuration = (2.5 + Math.random() * 2.5) + 's';
+    c.style.animationDelay = (Math.random() * 1.5) + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 6500);
+  }
+}
+
+/* ============ title screen ============ */
+$('titleDino').innerHTML = dinoSVG(DINOS[0]);
+$('dinoPath').innerHTML = DINOS.map((d, i) =>
+  (i ? '<span class="arrow">➜</span>' : '') +
+  `<div><div style="width:${28 + d.size * 50}px">${dinoSVG(d)}</div>${d.name}</div>`).join('');
+
+/* ============ buttons ============ */
+$('startBtn').addEventListener('click', () => { say("Let's go!", false); setTimeout(startGame, 300); });
+$('homeBtn').addEventListener('click', () => { try { speechSynthesis.cancel(); } catch (e) {} show('title'); });
+$('sayBtn').addEventListener('click', () => say(lastSpoken));
+$('factSay').addEventListener('click', () => say($('factText').textContent));
+$('growBtn').addEventListener('click', evolve);
+$('nextBtn').addEventListener('click', afterEvolve);
+$('againBtn').addEventListener('click', startGame);
+</script>
+</body>
