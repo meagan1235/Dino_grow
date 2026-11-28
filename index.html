@@ -378,17 +378,29 @@ function pickVoice() {
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 let lastSpoken = '';
-function say(text, remember = true) {
+function say(text, remember = true, onEnd) {
   if (remember) lastSpoken = text;
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window)) { if (onEnd) setTimeout(onEnd, 0); return; }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = .88; u.pitch = 1.15; u.lang = 'en-US';
     if (voice) u.voice = voice;
+    if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
     window._utter = u; // keep a reference so some browsers don't drop it
     speechSynthesis.speak(u);
-  } catch (e) {}
+  } catch (e) { if (onEnd) setTimeout(onEnd, 0); }
+}
+// Speak, then run the next step only after the voice has finished (plus a short pause).
+// A backup timer moves on anyway if the iPad never reports that it finished.
+function sayThen(text, next, minMs = 1800, maxMs = 9000) {
+  let done = false; const t0 = Date.now();
+  const finish = () => {
+    if (done) return; done = true; clearTimeout(backup);
+    setTimeout(next, Math.max(800, minMs - (Date.now() - t0)));
+  };
+  const backup = setTimeout(finish, maxMs);
+  say(text, true, finish);
 }
 
 /* ============ game state ============ */
@@ -530,11 +542,10 @@ function answer(btn, v) {
     if (c.type === 'letter') $('word').innerHTML = `<span class="first">${c.word[0]}</span>${c.word.slice(1).toUpperCase()}`;
     const step = $('steps').children[S.q]; if (step) step.classList.add('on');
     const buddy = $('buddy'); buddy.classList.remove('hop'); void buddy.offsetWidth; buddy.classList.add('hop');
-    say(c.rightSpeech);
-    setTimeout(() => {
+    sayThen(c.rightSpeech, () => {
       S.q++;
       if (S.q >= PER_LEVEL) levelComplete(); else nextQuestion();
-    }, 2600);
+    });
   } else {
     sfx.wrong();
     btn.classList.add('wrong'); btn.disabled = true;
