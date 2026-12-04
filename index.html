@@ -294,7 +294,6 @@ const FACTS = [
   "Iguanodon had a big spiky thumb.",
   "Therizinosaurus had giant claws that were longer than your whole arm!",
   "Dinosaurs lived a very long time ago, long before there were any people.",
-  "Primrose is absolutely amazing.",
   "Compsognathus was a little dinosaur, only about the size of a chicken."
 ];
 
@@ -316,7 +315,7 @@ const ANIMALS = [
   {e:'🦒', n:'Giraffe'}, {e:'🐐', n:'Goat'}, {e:'🦍', n:'Gorilla'},
   {e:'🐴', n:'Horse'}, {e:'🦛', n:'Hippo'}, {e:'🦔', n:'Hedgehog'}, {e:'🐹', n:'Hamster'},
   {e:'🦘', n:'Kangaroo'}, {e:'🐨', n:'Koala'}, {e:'🐈', n:'Kitten'},
-  {e:'🦁', n:'Lion'}, {e:'🐞', n:'Ladybug'}, {e:'🦞', n:'Lobster'}, {e:'🦙', n:'Llama'}, {e:'🦎', n:'Lizard'}, {e:'🐆', n:'Leopard'},
+  {e:'🦁', n:'Lion'}, {e:'🐞', n:'Ladybug'}, {e:'🦞', n:'Lobster'}, {e:'🦙', n:'Llama'}, 
   {e:'🐒', n:'Monkey'}, {e:'🐭', n:'Mouse'}, {e:'🦣', n:'Mammoth'},
   {e:'🦉', n:'Owl'}, {e:'🐙', n:'Octopus'}, {e:'🦦', n:'Otter'}, {e:'🦧', n:'Orangutan'},
   {e:'🐷', n:'Pig'}, {e:'🐧', n:'Penguin'}, {e:'🐼', n:'Panda'}, {e:'🦜', n:'Parrot'}, {e:'🦚', n:'Peacock'}, {e:'🐩', n:'Poodle'},
@@ -325,7 +324,15 @@ const ANIMALS = [
   {e:'🐯', n:'Tiger'}, {e:'🐢', n:'Turtle'}, {e:'🦖', n:'T-Rex', s:'T rex'}, {e:'🦃', n:'Turkey'},
   {e:'🦄', n:'Unicorn'},
   {e:'🐳', n:'Whale'}, {e:'🐺', n:'Wolf'}, {e:'🪱', n:'Worm'},
-  {e:'🦓', n:'Zebra'}
+  {e:'🦓', n:'Zebra'},
+  // letters with few animal pictures available
+  {e:'🦎', n:'Iguana'}, {e:'🐛', n:'Inchworm'},
+  {e:'🐆', n:'Jaguar'}, {e:'🪼', n:'Jellyfish'},
+  {e:'🪺', n:'Nest'},
+  {e:'👑🐝', n:'Queen Bee', s:'Queen bee'},
+  {e:'🌋', n:'Volcano'},
+  {e:'🩻', n:'X-ray', s:'X-ray'},
+  {e:'🪀', n:'Yo-yo', s:'Yo-yo'}, {e:'🧶', n:'Yarn'}
 ];
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -587,9 +594,9 @@ function evolve() {
     el.classList.remove('flash');
     title.textContent = `You grew into ${to.art} ${to.name}!`;
     if (to.sail) sfx.roar(); else sfx.right();
-    say(`Wow! You grew into ${to.art} ${to.speak}!`);
     next.textContent = S.level + 1 === LEVELS ? '🎉 Celebrate! 🎉' : 'Next Level ▶';
-    next.style.visibility = 'visible';
+    // show the button only after the voice finishes, so tapping it can't cut the voice off
+    sayThen(`Wow! You grew into ${to.art} ${to.speak}!`, () => { next.style.visibility = 'visible'; }, 0, 6000);
   }, 2400);
 }
 
@@ -616,17 +623,17 @@ function erupt() {
   $('eruptDino').innerHTML = dinoSVG(DINOS[DINOS.length - 1]);
   $('eruptTitle').textContent = 'Uh oh! The volcano is rumbling...';
   show('erupt');
-  say('Uh oh! The volcano is rumbling!', false);
   v.classList.add('rumble', 'hot'); sfx.rumble();
-  setTimeout(() => {
+  // each step waits for the voice to finish before the next one starts
+  sayThen('Uh oh! The volcano is rumbling!', () => {
     $('eruptTitle').textContent = '💥 KA-BOOM! 💥';
-    sfx.boom(); say('Ka-boom!', false);
+    sfx.boom();
     document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
     document.querySelector('.sky-tint').classList.add('on');
     v.classList.add('flowing');
     startLava(v);
-  }, 2200);
-  setTimeout(() => { v.classList.remove('rumble'); win(); }, 5600);
+    sayThen('Ka-boom!', () => { v.classList.remove('rumble'); win(); }, 3400);
+  }, 2500);
 }
 function startLava(v) {
   const c = $('eruptCanvas'), dpr = window.devicePixelRatio || 1;
